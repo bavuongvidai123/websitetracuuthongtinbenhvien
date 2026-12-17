@@ -1,0 +1,38 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // ===== PHÂN QUYỀN THEO EMAIL (khớp với ROLE_BY_EMAIL trong js/config.js) =====
+    function mail() { return request.auth != null ? request.auth.token.email : ''; }
+    function isAdmin()     { return mail() in ['viethoangmuvodich123@gmail.com']; }
+    function isStaff()     { return mail() in ['nguyenviethoangmtp123@gmail.com']; }
+    function isReception() { return mail() in ['emlolichoido123@gmail.com']; }
+    function anyStaff()    { return isAdmin() || isStaff() || isReception(); }
+    function editor()      { return isAdmin() || isStaff(); }
+
+    // Nội dung website: ai cũng đọc; admin và nhân viên được sửa
+    match /content/{k} { allow read: if true; allow write: if editor(); }
+
+    // Lịch hẹn: người bệnh tạo/tra cứu theo mã; nhân viên các loại được xem, duyệt, tạo hộ
+    match /appointments/{code} {
+      allow get: if true;
+      allow create: if request.resource.data.status == 'Chờ xác nhận' || anyStaff();
+      allow list, update: if anyStaff();
+      allow delete: if isAdmin();
+    }
+    // Khung giờ đã đặt (chống trùng lịch)
+    match /slots/{id} {
+      allow read: if true;
+      allow create: if !exists(/databases/$(database)/documents/slots/$(id));
+      allow delete: if anyStaff();
+    }
+    // Chat tư vấn
+    match /chats/{id} {
+      allow get, create, update: if true;
+      allow list: if anyStaff();
+      allow delete: if isAdmin();
+      match /messages/{m} { allow read, create: if true; allow delete: if isAdmin(); }
+    }
+    // Nhật ký thao tác: nhân viên ghi, chỉ admin đọc
+    match /logs/{id} { allow create: if anyStaff(); allow read: if isAdmin(); }
+  }
+}
