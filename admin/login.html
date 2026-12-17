@@ -1,0 +1,16 @@
+<!DOCTYPE html>
+<html lang="vi"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Đăng nhập quản trị</title><link rel="stylesheet" href="../css/admin.css"></head>
+<body class="login-page" data-page="login"><form class="login-box" id="f"><h2>Đăng nhập hệ thống</h2><p class="note" style="margin-bottom:16px">Bệnh viện Đa khoa Quốc tế An Lão – dành cho nhân viên</p>
+<label><span id="lb">Tên tài khoản</span><input id="u" required autocomplete="username"></label><label>Mật khẩu<input id="p" type="password" required autocomplete="current-password"></label>
+<p class="error" id="e"></p><button class="button">Đăng nhập</button><p class="note" id="hint" style="margin-top:12px"></p><p style="margin-top:10px"><a href="../index.html">← Về trang chủ</a></p></form>
+<script src="../js/config.js"></script><script src="../js/seed.js"></script><script src="../js/db.js"></script>
+<script>
+onReady(() => {
+  if (Auth.current()) return location.href = "index.html";
+  if (Auth.firebase) { $lb(); } else document.getElementById("hint").textContent = "Chế độ thử nghiệm: admin / admin123 hoặc nhanvien / nv123456";
+  function $lb() { document.getElementById("lb").textContent = "Email"; document.getElementById("u").type = "email"; }
+  document.getElementById("f").onsubmit = async e => { e.preventDefault();
+    try { await Auth.login(document.getElementById("u").value.trim(), document.getElementById("p").value); location.href = "index.html"; }
+    catch (er) { document.getElementById("e").textContent = er.message; } };
+});
+</script></body></html>
